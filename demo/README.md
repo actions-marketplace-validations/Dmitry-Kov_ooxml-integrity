@@ -1,6 +1,12 @@
 # Browser demo
 
-[Open the demo](https://dmitry-kov.github.io/ooxml-integrity/).
+[Open the demo](https://dmitry-kov.github.io/ooxml-integrity/) or
+[compare two edits](https://dmitry-kov.github.io/ooxml-integrity/comment/)
+in English or [Russian](https://dmitry-kov.github.io/ooxml-integrity/comment/#ru).
+The [standalone walkthrough](comment/index.html) shows recorded results
+from synthetic DOCX files. It needs no file selection or runtime download.
+[A regression test](../tests/test_comment_walkthrough.py) checks the table,
+comment markers and results against the actual packages and CLI.
 
 The demo is also the project's landing page. It opens with the contract example,
 then lets visitors check a file or run a bundled example. Further down are the
@@ -26,8 +32,8 @@ its deployment job run. A newer Pages run cancels a superseded run.
   from its official jsDelivr URL (latest stable verified 2026-09-06), then loads
   the built-in `lxml`, `fonttools` and `micropip` packages. `fonttools` is a pure
   Python wheel. Python 3.14 already includes `tomllib`, so it does not need `tomli`.
-- `CHECKER_VERSION = "0.14.1"` in `worker.js` supplies the exact
-  `ooxml-integrity==0.14.1` requirement to micropip. Startup verifies distribution
+- `CHECKER_VERSION = "0.14.2"` in `worker.js` supplies the exact
+  `ooxml-integrity==0.14.2` requirement to micropip. Startup verifies distribution
   and module versions before enabling checks; the footer shows the installed
   version. A new PyPI release does not change this demo automatically. Updating
   the pin requires the browser suites to pass with that version.

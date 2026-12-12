@@ -3,7 +3,28 @@
 This policy describes the public interfaces of the research-alpha `0.x`
 releases. A compatible report format does not promise identical findings:
 correcting a missed defect can make an existing CI job fail. Check the
-[0.14.1 release notes](releases/0.14.1.md) before changing a version pin.
+[0.14.2 release notes](releases/0.14.2.md) before changing a version pin.
+
+## Upgrading from 0.14.1 to 0.14.2
+
+- A malformed `[[ignore]]` entry, including `paths` instead of `path`, exits 2.
+  Use one string `path` per entry. Repeat the entry for another pattern.
+- An unreadable input, unsupported format or failed comparison stays visible
+  under both `--baseline` and `--expect`. This includes previously recorded
+  `PKG006` refusals for macro-enabled presentations. Existing v3 files remain
+  readable. Review [incomplete checks](configuration.md) before enabling CI.
+- Decimal IDs are compared numerically. `CMT008`, `CMT009`, `REV004` and
+  `FID018` can expose ambiguous references, invalid IDs or lost pending
+  revisions. See [rule scopes](rules.md). The repair command skips ambiguous
+  reply chains and revision groups in alternate representations.
+- A presentation with inherited placeholder geometry can now report overflow
+  on a shape previously skipped. Missing glyph metrics lower confidence.
+- `anonymize` refuses Strict documents with relocated or UTF-16 main parts.
+  Changed bindings can fail a run even if both selections have equal size.
+  Review the [limits of the scan](anonymize.md#limits).
+- SARIF encodes path characters in artifact URIs. A severity override keeps
+  the adjusted `properties.severity` and includes `properties.originalSeverity`
+  when the two differ. CLI JSON retains its existing fields.
 
 ## What a release can change
 
@@ -470,7 +491,7 @@ identity check before publishing the second report, leaving the first intact
 and exiting `1` if both names resolve to one file, which the `action.yml` step
 reports as exit `2`.
 
-`--write-baseline` is a separate recording operation: it writes the raw
+`--write-baseline` is a separate recording operation: it writes eligible raw
 findings and exits `0` even when they include errors. It returns before normal
 JSON, SARIF and coverage output. That exit does not mean the document passed.
 `doctor` has its own [capability exit semantics](coverage.md#doctor).
@@ -485,12 +506,12 @@ failed its re-check and nothing was written. See [fix](fix.md#exit-codes).
 
 These versions identify different things:
 
-| Output | Version in 0.14.1 | Meaning |
+| Output | Version in 0.14.2 | Meaning |
 | --- | --- | --- |
-| `check --json` / `--json-out` | Top-level `version: "0.14.1"` | Installed checker package version and multi-file `files[]` envelope; there is no separate top-level JSON schema version. |
+| `check --json` / `--json-out` | Top-level `version: "0.14.2"` | Installed checker package version and multi-file `files[]` envelope; there is no separate top-level JSON schema version. |
 | `verify().to_dict()` (0.12.0) | `schema: "ooxml-integrity.verification-report.v1"`, `schema_version: 1` | Provisional single-document Python API report (may change before 1.0); distinct from `check --json`. |
 | Per-file coverage | `schema_version: 1` | Coverage shape, statuses and identifier meanings. |
-| `doctor --json` | `schema_version: 1` and `version: "0.14.1"` | Capability schema and checker package, respectively. |
+| `doctor --json` | `schema_version: 1` and `version: "0.14.2"` | Capability schema and checker package, respectively. |
 | Baseline file | `version: 3` | Counted finding identities. [Migration from v1 or v2](releases/0.14.0.md#breaking-change-baseline-v3). |
 | SARIF | `version: "2.1.0"` | SARIF format; `runs[].tool.driver.version` identifies the checker. |
 
@@ -620,7 +641,7 @@ describes the earlier change to fidelity identities.
    the CI run to finish before adopting the upgrade.
 
 For a published package, pin explicitly, for example
-`python -m pip install "ooxml-integrity==0.14.1"`. With the GitHub Action, pin
+`python -m pip install "ooxml-integrity==0.14.2"`. With the GitHub Action, pin
 the Action ref and, when using PyPI, set the `version` input explicitly as in
 the [pilot guide](pilot.md#try-it-after-generation-in-ci). The optional `source`
 input takes precedence over `version`; with neither override the Action

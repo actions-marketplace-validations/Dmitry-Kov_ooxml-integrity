@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.14.2 — 2026-12-12
+
+The [published package](https://pypi.org/project/ooxml-integrity/0.14.2/),
+Action examples and browser demo now use `0.14.2`.
+[Publication record](evidence/releases/0.14.2/publication.json).
+
+[Upgrade notes and validation](docs/releases/0.14.2.md). Existing baseline
+v3 files remain readable. Check the findings before changing CI pins.
+
+- DOCX checks now compare decimal IDs numerically and report ambiguous
+  references and lost pending revisions. Repair skips ambiguous groups.
+- PPTX checks follow placeholders through layouts and masters. Missing glyph
+  metrics lower the confidence of layout estimates.
+- `anonymize` masks additional DOCX values and compares the actual nodes
+  selected by XML bindings. It refuses selections outside the store root.
+  Share only synthetic or already public files in public issues.
+- Incomplete checks remain visible under `--baseline` and `--expect`.
+  The CLI rejects malformed ignore entries. SARIF preserves the original
+  severity of adjusted findings. The Action reports its effective threshold.
+  See the [upgrade notes](docs/compatibility.md).
+
 ## 0.14.1 — 2026-12-11
 
 The published wheel and sdist match the local candidate byte for byte.

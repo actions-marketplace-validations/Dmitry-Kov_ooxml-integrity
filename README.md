@@ -1,6 +1,6 @@
 # ooxml-integrity
 
-[![CI](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml/badge.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![Python](https://img.shields.io/pypi/pyversions/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.14.1/LICENSE) [![Dmitry-Kov/ooxml-integrity MCP server](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity/badges/score.svg)](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity)
+[![CI](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml/badge.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![Python](https://img.shields.io/pypi/pyversions/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.14.2/LICENSE) [![Dmitry-Kov/ooxml-integrity MCP server](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity/badges/score.svg)](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity)
 
 An edited Word file can open normally and still have lost a reviewer's comment,
 another author's tracked change or a footnote. `ooxml-integrity` finds these
@@ -23,6 +23,14 @@ edited.docx: 2 error(s), 0 warning(s), 1 info
 
 python-docx changed the fee as asked, and dropped the anchor of the reviewer's
 comment on that cell. Exit code `1` fails a CI job; `--json` gives machine-readable output.
+
+**Which edit kept the comment?** [Compare two edits to the same table cell](https://dmitry-kov.github.io/ooxml-integrity/comment/).
+Both copies show EUR 14,000. Switch between them to see where the reviewer's
+note went. No installation or document upload is needed.
+
+**Editing contracts or review drafts?** [Try a 30-minute DOCX pilot](docs/pilot.md)
+with one before/after pair on your machine. [Describe the workflow](https://github.com/Dmitry-Kov/ooxml-integrity/issues/new?template=docx-pilot.yml)
+in general terms. The issue is public. A description alone is enough.
 
 **Benchmark.** Thirty ordinary edit requests on two reviewed contracts went to six
 document tools and three coding agents. 69 of the 636 attempts that ran damaged
@@ -71,6 +79,29 @@ Exit codes are `0` for no findings at or above `--fail-on` (default `error`),
 `1` when such findings exist, and `2` for a usage error. Use `--json` for
 machine-readable output and `--quiet` to print only findings that fail the run.
 
+### Require the requested edit
+
+An unchanged file can pass a comparison. To require a specific change, declare
+it before editing. In this checkout, [milestones.toml](docs/milestones.toml)
+requires paragraph 15 of the sample contract to show EUR 14,000 with changes
+accepted and EUR 12,000 with changes rejected. Run from the repository root.
+
+```bash
+ooxml-integrity check runs/t2_pres/agreement.docx --against corpus/base.docx \
+  --config docs/milestones.toml --coverage
+```
+
+| File to check against `corpus/base.docx` | Expected result |
+| --- | --- |
+| `runs/t2_pres/agreement.docx` | Exit 0. Both views match the request. |
+| `runs/t2_bare/agreement.docx` | Exit 1. Rejecting revisions fails to restore the old amount (`EXP001`). |
+| `runs/t4_fast_table/agreement.docx` | Exit 1. The same requirement fails and a comment loses its anchor (`CMT005`, `FID001`). |
+| `corpus/base.docx` | Exit 1. The fee never changed (`EXP001`). |
+
+The paragraph number belongs to this template. The example permits other
+edits and does not verify the reviewer's identity. See the
+[configuration guide](docs/configuration.md) for matching rules.
+
 ## Three repairs, and no more
 
 Most findings cannot be repaired from the file: putting back a lost comment,
@@ -85,8 +116,8 @@ ooxml-integrity fix edited.docx -o repaired.docx
 - **anchor-replies** (`CMT005`): a reply whose parent comment is anchored is
   given its parent's range, in the order Word writes a thread. In Word for Mac,
   the reply appears in its thread only after the repair.
-- **renumber-revisions** (`REV001`): every repeated revision id after the first
-  gets a fresh id.
+- **renumber-revisions** (`REV001`) assigns fresh numeric IDs to eligible
+  duplicates. It skips ambiguous alternate representations and invalid IDs.
 - **content-type** (`PKG010`): a related part's `Override` in
   `[Content_Types].xml` gets the content type its relationship type requires.
   Word for Mac refused all five Codex outputs that `fix` repairs this way, and
@@ -149,7 +180,7 @@ notes record the cases and their remaining limits.
 ## In CI
 
 ```yaml
-- uses: Dmitry-Kov/ooxml-integrity@v0.14.1
+- uses: Dmitry-Kov/ooxml-integrity@v0.14.2
   with:
     files: "out/**/*.docx"
     against: templates/master.docx   # optional, enables the fidelity check
@@ -161,7 +192,7 @@ the source and edited files are still available for comparison.
 
 The action writes a summary to the job page and can produce JSON and SARIF
 reports. SARIF findings can appear as code-scanning annotations in a pull
-request. The [configuration guide](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.14.1/docs/configuration.md)
+request. The [configuration guide](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.14.2/docs/configuration.md)
 covers severity overrides, path-scoped ignores with a required `reason`, and
 counted baselines for repositories that already have findings.
 
@@ -172,9 +203,10 @@ claude mcp add ooxml-integrity -- ooxml-integrity mcp
 ```
 
 An agent can run the same checks on a document it has just edited, before it
-returns the file. `ooxml-integrity mcp` is a local MCP server with two tools,
-`check` and `compare`; it talks over stdin and stdout and opens no socket. A
-call returns the report of `check --json --coverage` and a one-line verdict.
+returns the file. The local MCP server offers `check`, `compare`, `doctor` and
+`fix`. The first two return a report with coverage and a one-line verdict.
+`doctor` reports local capabilities. **`fix` can write a repaired DOCX copy**
+to a specified output path. The server uses stdin and stdout and opens no socket.
 The [MCP guide](docs/mcp.md) has the configuration for Claude Code, Codex and
 OpenCode.
 
@@ -239,9 +271,13 @@ about a useful finding, false alarm, missed defect or setup problem. Include
 the generator and checker versions, finding code and expected/actual behavior.
 GitHub reports are public; attaching a document is optional.
 
-To attach a confidential pair, anonymize it first. The copies keep the
-structure and lose the text, authors, dates, properties and pictures, and the
-command checks that every finding is still there:
+**Keep confidential documents and their copies out of public issues.**
+Describe the problem or attach a synthetic example. Review any report before
+posting it, since filenames, author names and text may appear in the results.
+
+For local troubleshooting, `anonymize` replaces supported content and checks
+whether the findings reproduce. A successful scan can still miss sensitive
+data in hidden fields, metadata or part names.
 
 ```bash
 ooxml-integrity anonymize original.docx edited.docx -o share/
