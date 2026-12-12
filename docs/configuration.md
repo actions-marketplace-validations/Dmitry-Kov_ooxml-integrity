@@ -101,17 +101,49 @@ also includes the rule's severity before project overrides. Exact counts
 stay out of the key. A drop from 2 to 1 can match a drop from 200 to 199, but
 neither matches a drop to zero. Use an expectation when the count matters.
 
+For tracked changes, `FID009` and `FID010` keep the number lost in the key.
+They also distinguish partial from total loss. If the source changes, a
+recorded loss of one of two identical insertions cannot hide the loss of
+the only remaining insertion. The same applies to tracked deletions and
+to revision presence in footnotes and endnotes.
+
 The baseline records only eligible findings. For example, a corrupt ZIP
 (`PKG002`) prevents the checker from reading the document. The next run
 must still report that failure even if an older baseline lists it.
 
+### PowerPoint shape names
+
+Two boxes named `Caption` on the first slide both appear as `slide1/Caption`.
+If only the first extends beyond the slide, accepting its `PPT004` warning
+should still let CI catch the second moving off the slide later.
+
+When the name repeats on a slide, baseline v4 uses the shape ID
+(`p:cNvPr/@id`) to distinguish the boxes. It tracks both shapes in an
+overlap (`PPT006`) and the affected set for a missing font (`PPT007`).
+Repeated uses of that font in one box count once. A uniquely named shape
+keeps its baseline entry when its ID changes.
+
+If the ID is missing, invalid or shared by namesakes, the checker uses
+the shape's position among those names in slide XML. Review the baseline
+if an editor reassigns IDs, reorders shapes that rely on position or
+changes which names repeat. An editor that swaps IDs between namesakes
+can move an allowance to another shape. `PPT000` remains an
+[incomplete check](#incomplete-checks).
+
+For text overflow (`PPT001`, `PPT003`), off-slide shapes (`PPT004`) and
+overlap (`PPT006`), v4 uses the severity before project overrides. An
+overlap can change size and still match an accepted warning. If it reaches
+the error threshold, the checker reports it again. A change to a lower
+severity also requires review. Use the same fonts when comparing results
+because font substitution can affect overflow severity.
+
 ### Migrate to baseline v4
 
-The development checker reads and writes v4. Reading v1, v2 or v3 exits
+Version 0.15.0 reads and writes v4. Reading v1, v2 or v3 exits
 with code `2`. A v3 file lacks the information needed to distinguish a
 partial loss from a total loss. Changing the version number by hand cannot
-recover it. The published 0.14.2 checker still uses v3. When both baseline
-options are supplied, the development checker validates the input version
+recover it. Version 0.14.2 uses v3. When both baseline
+options are supplied, 0.15.0 validates the input version
 before writing. Use `--write-baseline` alone to create the new file.
 
 1. Keep the old file for rollback. Check a known, reviewed revision of the
@@ -174,7 +206,7 @@ reason = "the release step rewrites the draft number in the header"
 match = { story_kind = "header", variant = "default" }
 ```
 
-The development checker reports the first addition of a tracked construct
+Version 0.15.0 reports the first addition of a tracked construct
 in the main document as `FID002` INFO. For example, use
 `--expect FID002:tag=rStyle,before=0,after=1` to require exactly one first
 character style reference. It checks the count only. The style name and
