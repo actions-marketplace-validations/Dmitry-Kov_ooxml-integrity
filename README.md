@@ -1,6 +1,6 @@
 # ooxml-integrity
 
-[![CI](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml/badge.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![Python](https://img.shields.io/pypi/pyversions/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.14.2/LICENSE) [![Dmitry-Kov/ooxml-integrity MCP server](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity/badges/score.svg)](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity)
+[![CI](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml/badge.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![Python](https://img.shields.io/pypi/pyversions/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.15.0/LICENSE) [![Dmitry-Kov/ooxml-integrity MCP server](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity/badges/score.svg)](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity)
 
 An edited Word file can open normally and still have lost a reviewer's comment,
 another author's tracked change or a footnote. `ooxml-integrity` finds these
@@ -27,6 +27,10 @@ comment on that cell. Exit code `1` fails a CI job; `--json` gives machine-reada
 **Which edit kept the comment?** [Compare two edits to the same table cell](https://dmitry-kov.github.io/ooxml-integrity/comment/).
 Both copies show EUR 14,000. Switch between them to see where the reviewer's
 note went. No installation or document upload is needed.
+
+**Did the review survive?** [Try three edits to one workshop plan](examples/docx-review/README.md).
+Find a new hidden reply in WordCraft, check a paragraph split in ibisOffice
+and reject an insertion in Jubarte while keeping the discussion.
 
 **Editing contracts or review drafts?** [Try a 30-minute DOCX pilot](docs/pilot.md)
 with one before/after pair on your machine. [Describe the workflow](https://github.com/Dmitry-Kov/ooxml-integrity/issues/new?template=docx-pilot.yml)
@@ -81,10 +85,10 @@ always counts. [What counts as the same finding](docs/configuration.md#defects-t
 Exit codes are `0` for no findings at or above `--fail-on` (default `error`),
 `1` when such findings exist, and `2` for a usage error. Use `--json` for
 machine-readable output and `--quiet` to print only findings that fail the run.
-In the development checkout, [`--summary-only`](docs/ci-summary.md) gives CI
+Since 0.15.0, [`--summary-only`](docs/ci-summary.md) gives CI
 the verdict and counts without file names or document excerpts on stdout.
 If you use a baseline, [review the v4 migration](docs/configuration.md#migrate-to-baseline-v4)
-before switching from the published package.
+before upgrading from 0.14.2 or earlier.
 
 ### Require the requested edit
 
@@ -187,7 +191,7 @@ notes record the cases and their remaining limits.
 ## In CI
 
 ```yaml
-- uses: Dmitry-Kov/ooxml-integrity@v0.14.2
+- uses: Dmitry-Kov/ooxml-integrity@v0.15.0
   with:
     files: "out/**/*.docx"
     against: templates/master.docx   # optional, enables the fidelity check
@@ -199,7 +203,7 @@ the source and edited files are still available for comparison.
 
 The action writes a summary to the job page and can produce JSON and SARIF
 reports. SARIF findings can appear as code-scanning annotations in a pull
-request. The [configuration guide](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.14.2/docs/configuration.md)
+request. The [configuration guide](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.15.0/docs/configuration.md)
 covers severity overrides, path-scoped ignores with a required `reason`, and
 counted baselines for repositories that already have findings.
 
