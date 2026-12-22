@@ -8,6 +8,7 @@ from enum import Enum
 
 from lxml import etree
 
+from . import list_markers
 from .archive import (
     DEFAULT_ARCHIVE_LIMITS,
     ArchiveLimits,
@@ -41,6 +42,7 @@ from .comments import (
 from .content_types import related as related_content_types
 from .revision_growth import inventory as pending_inventory, assess as assess_insertion_growth
 from .literal_entities import surfaces as entity_surfaces
+from .revision_integrity import move_nodes
 from .fidelity import (
     assess_note_revisions, assess_revision_text_views, note_parts_for_comparison,
     note_revision_inventory, revision_text_views, story_reference_count,
@@ -113,6 +115,8 @@ CHECK_SURFACES: dict[str, tuple[str, ...]] = {
     "check_endnotes": ("docx.endnotes",),
     "check_comments": ("docx.comments",),
     "check_revisions": ("docx.revisions",),
+    "check_moves": ("docx.move-ranges",),
+    "check_deleted_whitespace": ("docx.deleted-whitespace",),
     "check_tables": ("docx.tables",),
     "check_sdt": ("docx.content-controls",),
     "check_whitespace": ("docx.text-whitespace",),
@@ -449,6 +453,24 @@ def docx_coverage(path: PackageSource | LoadedPackage, findings: list[Finding], 
         _element_surface(document, "t", "docx.text-whitespace", "text run",
                          gap=gap),
     ))
+    story_gap = gap if document is None else next(
+        (f"{part} could not be safely parsed" for part in stories if part not in trees), ""
+    )
+    if story_gap:
+        for identifier in ("docx.deleted-whitespace", "docx.move-ranges"):
+            items.append(_item(identifier, CoverageStatus.SKIPPED, story_gap))
+    else:
+        deleted = sum(1 for part in stories for node in trees[part].iter(W + "delText")
+                      if not alternative_branch(node))
+        moves = sum(1 for part in stories for _ in move_nodes(trees[part]))
+        for identifier, count, label in (
+            ("docx.deleted-whitespace", deleted, "w:delText elements"),
+            ("docx.move-ranges", moves, "move boundaries and inline move elements"),
+        ):
+            items.append(_item(
+                identifier, CoverageStatus.CHECKED if count else CoverageStatus.NOT_PRESENT,
+                f"found {count} {label} in the primary view of the Word stories", count,
+            ))
     entity_count = sum(1 for _ in entity_surfaces(parts, trees, main, names=name_set))
     entity_parts = set(stories) | {'word/numbering.xml'}
     entity_failed = sorted(entity_parts.intersection(name_set).difference(trees))
@@ -726,10 +748,30 @@ def docx_coverage(path: PackageSource | LoadedPackage, findings: list[Finding], 
              "neither file referenced a header or footer story"),
             story_count,
         ))
+        if source_pkg is None and not source_parts:
+            before = list_markers.ListMarkers(problem="source package unavailable")
+        else:
+            before = list_markers.read(
+                source_parts, source_pkg.trees if source_pkg is not None else None,
+                names=source_names,
+                main=source_pkg.main if source_pkg is not None else main_part(source_parts))
+        after = list_markers.read(parts, trees, names=name_set, main=main)
+        problem = before.problem and f"source {before.problem}" or after.problem
+        items.append(_item(
+            "docx.fidelity.list-markers",
+            CoverageStatus.SKIPPED if problem else
+            CoverageStatus.CHECKED if before.defined else CoverageStatus.NOT_PRESENT,
+            problem or (
+                "source list markers were compared for characters escaped again; "
+                "other marker changes are not reported" if before.defined else
+                "the source defines no list markers"),
+            len(before.defined),
+        ))
     else:
         items.extend((
             _item("docx.fidelity.note-bodies", fidelity_status, fidelity_reason),
             _item("docx.fidelity.headers-footers", fidelity_status, fidelity_reason),
+            _item("docx.fidelity.list-markers", fidelity_status, fidelity_reason),
         ))
 
     return _report(items, findings)

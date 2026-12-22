@@ -29,6 +29,8 @@ DOCX_COVERAGE_IDS = (
     "docx.tables",
     "docx.content-controls",
     "docx.text-whitespace",
+    "docx.deleted-whitespace",
+    "docx.move-ranges",
     "docx.literal-entities",
     "docx.header-footer-semantics",
     "docx.media-content",
@@ -39,6 +41,7 @@ DOCX_COVERAGE_IDS = (
     "docx.fidelity.note-revisions",
     "docx.fidelity.note-bodies",
     "docx.fidelity.headers-footers",
+    "docx.fidelity.list-markers",
 )
 
 PPTX_COVERAGE_IDS = (

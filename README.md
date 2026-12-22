@@ -51,6 +51,13 @@ Both thresholds with declared edits also blocked 12 of 477 completed
 external attempts labelled as preserving history. In earlier Word for Mac
 checks, five of those files failed to open and three hid a reply.
 
+Without declared edits, the default threshold also blocked 116 of those 477
+attempts. In 60 of them the task was to edit a header or footnote. In the
+development checkout [such a rewording is a warning](evidence/docx-story-rewording/README.md),
+and [a bullet turned into the text `&#8226;`](evidence/docx-list-markers/README.md)
+is an error. It blocks 56 of the 477, and 57 of the 69 damaged attempts. One
+tool, since fixed, wrote all 28 outputs with that bullet damage.
+
 A block can have an unrelated cause. We developed rules on these examples,
 so the counts cannot predict accuracy on new documents.
 [Compare thresholds and review the 12 blocks](evidence/docx-ci-thresholds/README.md) ·
@@ -85,6 +92,11 @@ numbering, relationships and tracked changes within one file.
 ```bash
 ooxml-integrity check report.docx
 ```
+
+**In the development checkout**, the checker also flags unprotected
+whitespace in deleted text and broken tracked moves. In one Word example,
+rejecting a deletion produced “Pay oldfees.” even though the space was
+still in the XML. [Examples, controls and corpus results](evidence/docx-revision-integrity/README.md).
 
 **What did the edit lose?** Compare construct counts and text with the source.
 This can find losses even when the edited file has no broken references.
@@ -269,7 +281,8 @@ and `.pptx`, and how `--coverage` reports what was checked, are in
   five producers: 120 clean controls and 100 seeded-defect pairs, with 111
   error-level true positives and zero false positives or negatives
   ([recorded result](evidence/docx-beta/RESULTS.md)). The 100% precision and
-  recall apply to that corpus and the 14 rules it labels. **Accuracy on customer
+  recall apply to that corpus and the 14 rules it labels. The development
+  checkout reports [16 of those 111 errors as warnings](evidence/docx-story-rewording/README.md#labelled-corpus). **Accuracy on customer
   documents has not been measured.**
 - The [review-history benchmark](evidence/review-history-benchmark/README.md)
   used two contracts written for it, one version of each tool and agent, and one

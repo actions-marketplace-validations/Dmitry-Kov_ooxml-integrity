@@ -5,7 +5,8 @@ where one can be identified. Losses that hide content or its audit trail are
 errors. Losses that affect only appearance are warnings.
 Undefined paragraph and table styles remain errors because they can carry
 numbering and structure; undefined character styles are warnings.
-These tables describe [0.15.0](releases/0.15.0.md). Version `0.4.0` treated undefined character styles
+These tables describe [0.15.0](releases/0.15.0.md) and additions marked unreleased.
+Version `0.4.0` treated undefined character styles
 as errors; use `--fail-on warn` to keep them failing after upgrading.
 
 The [README](../README.md) shows the two questions and how to run the checker;
@@ -39,16 +40,20 @@ the [support matrix](support-matrix.md) records the exact scope of each rule.
 | `CMT010` | Unreleased, WARN. A unique comment range ends before it starts in the same text flow, with one matching reference and definition. Word may keep the message at a point. [Word observations and limits](../evidence/docx-comment-order/README.md). |
 | `REV001-003` | revision-ID collisions outside the verified paragraph-mark/content pair; `w:del` carries `w:delText`, respecting legal `w:ins > w:del` nesting |
 | `REV004` | ERROR. A primary main-document insertion, deletion or move has a missing or non-decimal `w:id`. Comment and revision ID checks regard `1`, `01` and `+1` as the same number. |
+| `REV005` | Unreleased, ERROR. A move boundary has no decimal ID or a range lacks exactly one start followed by one end for its direction and ID. |
+| `REV006` | Unreleased, ERROR. A move start lacks a usable `w:name`, or that name fails to link exactly one source and one destination. Their IDs may differ. |
+| `REV007` | Unreleased, ERROR. An inline `w:moveFrom` or `w:moveTo` lies outside a range of its kind, overlaps several or straddles a boundary. [Move checks and limits](../evidence/docx-revision-integrity/README.md#what-the-checker-reads). |
 | `TBL001-002` | `tblGrid` present; cells per row vs grid columns, accounting for `gridSpan` |
 | `SDT001-002` | content-control integrity |
-| `TXT001` | XML edge whitespace in runs without effective `xml:space="preserve"` |
+| `TXT001` | XML edge whitespace in main-document `w:t` without effective `xml:space="preserve"` |
 | `TXT002` | WARN: literal numeric punctuation/symbol spellings after XML decoding, suggesting double escaping; [scope and intent ambiguity](review-edit-warnings.md) |
+| `TXT003` | Unreleased, WARN. Leading or trailing XML whitespace in `w:delText` lacks effective `xml:space="preserve"`. Rejecting the change may join words. [Word examples and controls](../evidence/docx-revision-integrity/README.md). |
 | `FID000` | requested source comparison could not run |
 | `FID001` | The count of a tracked construct fell relative to the source. Tracked constructs include endnote references and section breaks since 0.10.0. |
 | `FID002` | INFO. The count rose relative to the source. Since 0.15.0 this includes the first occurrence in the main document. |
 | `FID003` | Drop in text volume relative to the source. |
-| `FID004-006` | Comment, footnote or endnote text missing from the edited file, allowing for changed IDs. The checker follows the related part for comments (0.4.8), footnotes (0.13.1) and endnotes (0.14.0). Since 0.4.6 it allows tracked edits. |
-| `FID007-008` | header/footer story missing or changed untracked (0.4.6); tracked constructs lost from headers/footers |
+| `FID004-006` | Comment, footnote or endnote text missing from the edited file, allowing for changed IDs. The checker follows the related part for comments (0.4.8), footnotes (0.13.1) and endnotes (0.14.0). Since 0.4.6 it allows tracked edits. Unreleased: a note [reworded without tracking](../evidence/docx-story-rewording/README.md) is a WARN; a comment stays an ERROR. |
+| `FID007-008` | header/footer story missing or changed untracked (0.4.6); tracked constructs lost from headers/footers. Unreleased: `FID007` is a WARN for a story [reworded without tracking](../evidence/docx-story-rewording/README.md) and an ERROR when it is missing or lost text |
 | `FID009` | 0.4.2: missing literal insertion/deletion text with equal wrapper counts in the supported main-document profile; [limits](../evidence/docx-revision-text/README.md) |
 | `FID010` | 0.4.2: fewer notes retain insertion/deletion markup in equally populated footnote/endnote text groups; [limits](../evidence/docx-note-revisions/README.md) |
 | `FID011` | WARN: preserved source insertion text plus additional characters under its old author/date context without a distinct new insertion context; [scope and intent ambiguity](review-edit-warnings.md) |
@@ -59,6 +64,7 @@ the [support matrix](support-matrix.md) records the exact scope of each rule.
 | `FID016` | 0.10.0: fields of the source are gone, per story and kind (`REF`, `TOC`, `PAGE`, …). ERROR for a lost `REF`, `PAGEREF` or `NOTEREF` and when none of a kind is left, else WARN. A field is its kind and the bookmark it points at; switches, the simple or complex form, and fields inside another field's result (the entries of a table of contents) are not compared; [scope and corpus run](../evidence/docx-references/README.md) |
 | `FID017` | 0.13.0, ERROR. With `check --against`, two unchanged comments have exchanged the passages they annotate in the main document. One finding identifies both comments and their selections before and after the edit. A document whose only defect is this swap now exits `1` at the default threshold. |
 | `FID018` | ERROR. A pending change covers fewer non-space characters under the same revision kind, author and date even though the current text matches. Applies to unique matches in comments, footnotes, endnotes, headers and footers. A loss confined to fallback content is a warning. See [limits](support-matrix.md). |
+| `FID019` | Unreleased, ERROR. A list marker of the source became the literal text of its character reference, such as `&#8226;`, and a paragraph shows it. `TXT002` covers the same text without a source. [Cases and limits](../evidence/docx-list-markers/README.md). |
 | `INT001` | a check raised and did not complete: error; other checks still run, and coverage reports that check's surface as `skipped` |
 | `EXP001` | 0.4.8: a declared expectation (`--expect` or `[[expect]]`) matched no finding, so the requested change did not happen; [expected changes](configuration.md#changes-the-edit-was-asked-to-make) |
 

@@ -7,6 +7,30 @@ correcting a missed defect can make an existing CI job fail. Check the
 
 ## Unreleased changes since 0.15.0
 
+`FID019` (ERROR when a comparison finds a list marker escaped a second time) can
+fail the default gate on output that passed before. The document is damaged:
+Word prints `&#8226;` in place of the bullet. Fix the writer, or
+[accept the finding](configuration.md#changes-the-edit-was-asked-to-make) while
+it is being fixed. Coverage v1 adds `docx.fidelity.list-markers`, and baseline v4
+still applies. [Cases and measurements](../evidence/docx-list-markers/README.md).
+
+An untracked rewording of a header, footer, footnote or endnote
+(`FID005`–`FID007`) is now a WARN and no longer fails the default gate. Losing the
+text stays an ERROR. **If a header or note must not change**, use
+`--fail-on warn` or set the rule's severity to `error`. Expectations that name
+these rules keep matching either severity. A baseline v4 entry recorded for such
+an edit no longer matches, because the key holds the severity: with
+`--fail-on warn`, review the finding and record it again.
+[Cases and measurements](../evidence/docx-story-rewording/README.md).
+
+Check the edited DOCX before saving it in Word. A save can discard an
+unprotected space or rewrite part of a move. [Examples and measurements](../evidence/docx-revision-integrity/README.md)
+show what remains detectable. Broken move ranges, partners and inline
+wrappers (`REV005`–`REV007`) can now cause exit `1` at the default
+threshold. Unprotected deleted text (`TXT003`) can cause exit `1` with
+`--fail-on warn`. Coverage v1 adds two identifiers. Baseline v4 still
+applies. Review the findings before adding any new baseline entries.
+
 A [reversed comment range](../evidence/docx-comment-order/README.md) adds
 a `CMT010` warning in the edited DOCX. The default error threshold is
 unchanged. A job using `--fail-on warn` can fail. Review the original

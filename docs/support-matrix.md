@@ -3,6 +3,14 @@
 This page describes [0.15.0](releases/0.15.0.md), including its changes from `0.14.2`.
 The browser footer identifies its installed version.
 
+**Unreleased** — [Deleted text and tracked moves](../evidence/docx-revision-integrity/README.md)
+have partial coverage in the primary view of the main document and related
+headers, footers, footnotes and endnotes. `TXT003` checks XML edge whitespace
+in `w:delText`, including inherited preservation. `REV005`–`REV007` check
+ordered boundaries by direction and ID, partners by name and inline wrapper
+placement. They allow different source and destination text. They cannot
+recover whitespace or a whole move if all traces have disappeared.
+
 **Unreleased** — [`CMT010`](../evidence/docx-comment-order/README.md) warns
 on a reversed comment range. It requires a unique definition and one start,
 end and reference for that ID in the story part. The markers may span
@@ -187,6 +195,7 @@ threshold when the requested comparison could not run.
 | Footnote/endnote revision presence (0.4.2 FID010) | **Partial** | In the related footnotes and endnotes parts, compares how many notes retain insertion/deletion markup within nonempty, equally populated normalized text groups (`w:t` plus `w:delText`). IDs and within-note fragment counts may change. Empty/changed groups are skipped; partial removal within one note and reassignment across identical note text can be missed. Wrong note-part roots prevent comparison. [Scope and coverage](../evidence/docx-note-revisions/README.md). |
 | Swapped comment anchors (FID017) | **Partial** | Reports one reciprocal swap between two comments with preserved authors and unique, unchanged text. Each range and its reference must be in a single main-document paragraph whose normalized text is unique and unchanged. The selected text must occur exactly once in that paragraph. Paragraph numbers help locate both selections after renumbering or inserting text above them. One-way moves, ambiguous matches, paragraphs with fields, pending text revisions or drawings, text boxes, headers, footers and notes are outside this comparison. |
 | Pending edits with unchanged text (FID018) | **Partial** | For uniquely matched current text in comments, notes and header/footer slots, compares the number of non-space characters by revision kind, author and date (`w16du:dateUtc` takes precedence over `w:date`). A decrease can reveal an accepted edit or a change in attribution. Repeated identical texts, ambiguous matches and equal counts with different character positions are outside this check. |
+| List markers escaped again (unreleased FID019) | **Partial** | Compares the `w:lvlText` markers shown by paragraphs of the main document, effective headers and footers, and notes with those the source defines. Reports ERROR when one decodes, once, to a source marker. A list is found through the paragraph's `w:numPr`, its style chain, `w:lvlOverride` and list style links. Other marker, number format and list changes are not compared. [Scope and corpus run](../evidence/docx-list-markers/README.md). |
 | Comment, footnote and endnote bodies | **Supported** | Compares normalised body text as a multiset, independent of item ids. Comments, footnotes and endnotes follow the main document's typed relationships in each input; renaming any of these parts preserves identity and lost-body locations name the source part. An unresolved comments, footnotes or endnotes relationship/target, or comment/footnote/endnote anchors without that relationship, prevents comparison (`ValueError` from `compare()`, `FID000` in `verify(..., against=...)` and CLI `--against`). Whitespace-only reflow is ignored; losing one of two identical bodies is still detected. A body without pending insertions, deletions or moves also matches its tracked edit (below). |
 | Header/footer story text | **Supported** | Resolves `default`, `first` and `even` header/footer references from every current `w:sectPr` through `word/_rels/document.xml.rels`, including [same-type inheritance from the preceding section](https://learn.microsoft.com/en-us/office/open-xml/word/how-to-replace-the-header-in-a-word-processing-document). Compares normalised descendant `w:t` text as a multiset of effective section slots; a story without pending insertions, deletions or moves also matches its tracked edit (below). Relationship ids and part names may change, and shared parts may be split or merged without a finding. Explicitly referenced empty stories remain distinct because they can suppress an inherited story. Activation through `w:titlePg` and `w:evenAndOddHeaders` is not modelled separately; referenced first/even stories are preserved conservatively even when those display options are off. |
 | Header/footer tracked constructs | **Partial** | Within the same effective story slots, compares counts of the constructs listed for main-document fidelity: comments and footnotes, insertions and deletions, content controls, drawings, tables, hyperlinks, style references, numbering and table-header markers. This preserves supported audit/structure signals but is not a semantic comparison of fields, settings, section geometry or rendered appearance. |
@@ -227,6 +236,15 @@ item did not have rejected, are the source item's characters under the same
 revisions (kind, author, date) and paragraph marks. A tracked edit next to a
 pending revision is therefore not reported; accepting, rejecting or re-dating a
 pending revision, or an untracked change, still is.
+
+After 0.15.0, an untracked change to a footnote, endnote, header or footer is a
+WARN when an edited item of the same kind (and, for headers and footers, the same
+slot) keeps at least half of the source's words and every pending revision, and
+the edit did not only take words out. Anything less is an ERROR. Words are
+counted without their order, a CJK character counts as a word, and the edit's own
+tracked changes are read as rejected. When a repeated text is lost in several
+places, one that is missing makes the finding an ERROR. A comment always stays an
+ERROR. [Measurements and limits](../evidence/docx-story-rewording/README.md).
 
 ## PPTX layout
 

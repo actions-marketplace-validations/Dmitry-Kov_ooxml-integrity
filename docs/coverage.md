@@ -84,14 +84,25 @@ DOCX reports:
   `docx.comments`,
   `docx.revisions`, `docx.tables`, `docx.content-controls`, and
   `docx.text-whitespace`;
+- `docx.deleted-whitespace` and `docx.move-ranges` (unreleased) for
+  [deleted text and tracked moves](../evidence/docx-revision-integrity/README.md)
 - `docx.literal-entities` for the scoped numeric punctuation/symbol spelling
   heuristic; [limitations](review-edit-warnings.md);
 - `docx.header-footer-semantics`, `docx.media-content`, and
   `docx.strict-wordprocessingml`;
 - `docx.fidelity.main-story`, `docx.fidelity.revision-text`,
   `docx.fidelity.insertion-attribution`,
-  `docx.fidelity.note-revisions`, `docx.fidelity.note-bodies`, and
-  `docx.fidelity.headers-footers`.
+  `docx.fidelity.note-revisions`, `docx.fidelity.note-bodies`,
+  `docx.fidelity.headers-footers`, and `docx.fidelity.list-markers`
+  (unreleased).
+
+The new items count primary-view `w:delText` elements and move markers
+(range starts, ends and inline wrappers) respectively across the main
+document and related headers, footers, footnotes and endnotes. A paragraph
+mark in `w:rPr` is excluded from the move count. A range crossing paragraphs
+still has two boundaries. An unreadable story makes both items `skipped`.
+Existing `docx.revisions` and `docx.text-whitespace` counts keep their
+main-document scope.
 
 `package.xml` counts every member the loader parsed or attempted to parse as
 XML, including a main-document related part whose declared content type is
@@ -177,6 +188,11 @@ When source comparison runs, `docx.fidelity.headers-footers` covers effective
 `default`, `first`, and `even` story slots resolved through section
 relationships. It is `not-present` only when neither input references any such
 story; relationship or part renumbering does not change the status.
+
+`docx.fidelity.list-markers` counts the distinct list markers the source
+defines, compared for characters an edit escaped again (`FID019`). It is
+`not-present` when the source defines none and `skipped`, with the reason, when
+numbering cannot be read in either file.
 
 PPTX reports:
 
