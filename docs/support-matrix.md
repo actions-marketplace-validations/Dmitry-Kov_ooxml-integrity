@@ -124,7 +124,7 @@ the rule with `[severity] PKG009 = "warn"` in the project configuration.
 | surface | status | current scope |
 | --- | --- | --- |
 | Styles | **Partial** | Checks paragraph, run and table style references found in `word/document.xml` against the part named by the main document's typed internal styles relationship. A renamed part is supported. An absent relationship leaves references undefined even when an unlinked conventional `word/styles.xml` exists; undefined `pStyle`/`tblStyle` references are `STY001` errors because they can carry numbering and structure, and undefined `rStyle` references are `STY001` warnings, including comment reference marks. An absent styles part without main-document references is not a finding by itself. A malformed or unsafe related part receives `XML001`; style resolution is skipped without a cascade of undefined-reference findings. A wrong root or a malformed, ambiguous or external styles relationship receives `STY003` and skipped coverage. In a readable related part, an undefined `basedOn` reference is a `STY002` warning and undefined `next` and `link` references are `STY002` INFO. It does not compare style definitions with a source or predict rendered formatting. |
-| Numbering | **Partial** | Checks `numId -> abstractNumId -> abstractNum` resolution and referenced levels for numbering found in `word/document.xml` against the part named by the main document's typed internal numbering relationship. A renamed part is supported; an unlinked conventional `word/numbering.xml` supplies no definitions (`NUM001`). It resolves levels inherited through `w:numStyleLink` through the related styles part and honours levels defined in `w:lvlOverride/w:lvl`. `numId="0"` removes numbering and is not a reference. A malformed or unsafe related part receives `XML001`; numbering resolution is skipped without a cascade of `NUM001` findings. A wrong root or a malformed, ambiguous or external numbering relationship receives `NUM005` and skipped coverage. Numbering used in other package parts is not inspected semantically. |
+| Numbering | **Partial** | Checks `numId -> abstractNumId -> abstractNum` resolution and referenced levels for numbering found in `word/document.xml` against the part named by the main document's typed internal numbering relationship. A renamed part is supported; an unlinked conventional `word/numbering.xml` supplies no definitions (`NUM001`). It resolves levels inherited through `w:numStyleLink` through the related styles part and honours levels defined in `w:lvlOverride/w:lvl`. `numId="0"` removes numbering and is not a reference. Ids and levels are compared as numbers, so `02` names list `2`. Of `mc:AlternateContent`, on the paragraph, in the definitions and in a list style, the branch Word reads is used ([Word check](../evidence/docx-numbering-branches/README.md), [known namespaces](../evidence/word-choice-branches/README.md)). A malformed or unsafe related part receives `XML001`; numbering resolution is skipped without a cascade of `NUM001` findings. A wrong root or a malformed, ambiguous or external numbering relationship receives `NUM005` and skipped coverage. Numbering used in other package parts is not inspected semantically. |
 | Footnotes | **Partial** | Checks primary main-document references against direct `w:footnote` definitions in the part named by the internal footnotes relationship. A renamed part is supported. If the relationship is absent, each reference gives `FTN001`. An unlinked `word/footnotes.xml` supplies no definitions. `FTN002` reports each unreferenced ordinary definition in the linked part, except footnote ID `-1`. References follow the first branch of `mc:AlternateContent` and separators are recognised by `w:type`. A failure to resolve or read the part during this check gives one `FTN003` and skipped coverage. `check --against` includes this check of the edited file. Source comparison of note bodies follows the same relationship in each input. Footnote layout and rendering are outside this check. |
 | Endnotes | **Partial** | Checks primary main-document references against direct `w:endnote` definitions in the part named by the internal endnotes relationship. A renamed part is supported. If the relationship is absent, each reference gives `END001`. An unlinked `word/endnotes.xml` supplies no definitions. `END002` reports each unreferenced ordinary definition in the linked part, including an ordinary endnote with ID `-1`. References follow the first branch of `mc:AlternateContent` and separators are recognised by `w:type`. A failure to resolve or read the part during this check gives one `END003` and skipped coverage, and stays active under `--introduced`. `check --against` includes this check of the edited file. Endnote layout and rendering are outside this check. |
 | Comments | **Partial** | Checks range starts, range ends and comment references in `word/document.xml` and in the header, footer, footnote and endnote parts it relates, against its typed internal comments relationship, including renamed parts. An absent relationship leaves references undefined (`CMT004`); ambiguous/invalid relationships and unreadable/wrong-root targets produce `CMT006` and skipped comment coverage. An unlinked conventional `word/comments.xml` is never substituted for the related part. `CMT007` (0.10.0, ERROR) reports a comment id with a second range start, range end or reference in one story; a marker in a later branch of `mc:AlternateContent`, such as the copy of a text box Word writes for older readers, does not count, and a comment anchored once in each of two stories is not reported. `CMT008` flags multiple definitions of a referenced ID. `CMT009` flags missing or invalid decimal IDs. Unlinked comment parts, modern threads, replies, resolved state and people metadata are not validated semantically. |
@@ -194,7 +194,7 @@ threshold when the requested comparison could not run.
 | Growth attributed to pending main-story insertions (FID011) | **Partial** | Plain source insertion context groups are projected after rejecting new revision contexts. Preserved source text plus surplus under old author/date metadata produces WARN. Altered/unsupported groups skip; same-metadata new wrappers and intentional continuations cannot be distinguished. [Scope and coverage](review-edit-warnings.md). |
 | Footnote/endnote revision presence (0.4.2 FID010) | **Partial** | In the related footnotes and endnotes parts, compares how many notes retain insertion/deletion markup within nonempty, equally populated normalized text groups (`w:t` plus `w:delText`). IDs and within-note fragment counts may change. Empty/changed groups are skipped; partial removal within one note and reassignment across identical note text can be missed. Wrong note-part roots prevent comparison. [Scope and coverage](../evidence/docx-note-revisions/README.md). |
 | Swapped comment anchors (FID017) | **Partial** | Reports one reciprocal swap between two comments with preserved authors and unique, unchanged text. Each range and its reference must be in a single main-document paragraph whose normalized text is unique and unchanged. The selected text must occur exactly once in that paragraph. Paragraph numbers help locate both selections after renumbering or inserting text above them. One-way moves, ambiguous matches, paragraphs with fields, pending text revisions or drawings, text boxes, headers, footers and notes are outside this comparison. |
-| Pending edits with unchanged text (FID018) | **Partial** | For uniquely matched current text in comments, notes and header/footer slots, compares the number of non-space characters by revision kind, author and date (`w16du:dateUtc` takes precedence over `w:date`). A decrease can reveal an accepted edit or a change in attribution. Repeated identical texts, ambiguous matches and equal counts with different character positions are outside this check. |
+| Pending edits with unchanged text (FID018) | **Partial** | For uniquely matched current text in comments, notes and header/footer slots, compares the number of non-space characters by revision kind, author and date (`w16du:dateUtc` takes precedence over `w:date`). A decrease can reveal an accepted edit or a change in attribution. After 0.15.0 replaced or reordered characters, a removed or added space between them and another place in the text are reported too. An insertion or a deletion of nothing but a space is compared as well. Characters added to a revision are not reported, nor is the order of a deletion and an insertion that touch, nor a space that matters only when neighbouring revisions are decided differently. Repeated identical texts, ambiguous matches and items without visible text are outside this check. [Scope and Word check](../evidence/docx-revision-places/README.md), [spaces](../evidence/docx-revision-borders/README.md). |
 | List markers escaped again (unreleased FID019) | **Partial** | Compares the `w:lvlText` markers shown by paragraphs of the main document, effective headers and footers, and notes with those the source defines. Reports ERROR when one decodes, once, to a source marker. A list is found through the paragraph's `w:numPr`, its style chain, `w:lvlOverride` and list style links. Other marker, number format and list changes are not compared. [Scope and corpus run](../evidence/docx-list-markers/README.md). |
 | Comment, footnote and endnote bodies | **Supported** | Compares normalised body text as a multiset, independent of item ids. Comments, footnotes and endnotes follow the main document's typed relationships in each input; renaming any of these parts preserves identity and lost-body locations name the source part. An unresolved comments, footnotes or endnotes relationship/target, or comment/footnote/endnote anchors without that relationship, prevents comparison (`ValueError` from `compare()`, `FID000` in `verify(..., against=...)` and CLI `--against`). Whitespace-only reflow is ignored; losing one of two identical bodies is still detected. A body without pending insertions, deletions or moves also matches its tracked edit (below). |
 | Header/footer story text | **Supported** | Resolves `default`, `first` and `even` header/footer references from every current `w:sectPr` through `word/_rels/document.xml.rels`, including [same-type inheritance from the preceding section](https://learn.microsoft.com/en-us/office/open-xml/word/how-to-replace-the-header-in-a-word-processing-document). Compares normalised descendant `w:t` text as a multiset of effective section slots; a story without pending insertions, deletions or moves also matches its tracked edit (below). Relationship ids and part names may change, and shared parts may be split or merged without a finding. Explicitly referenced empty stories remain distinct because they can suppress an inherited story. Activation through `w:titlePg` and `w:evenAndOddHeaders` is not modelled separately; referenced first/even stories are preserved conservatively even when those display options are off. |
@@ -214,6 +214,65 @@ from the primary branch into the backup loses a primary anchor
 with `extra.branch = "fallback"`. Accepting one of these warnings in a
 baseline leaves the corresponding primary loss visible. Construct counts
 and the main-document text-volume threshold apply within each representation.
+
+After 0.15.0, `FID019` finds the list of a paragraph as Word for Mac does: by
+numeric id, through the paragraph's `w:numPr`, its style chain, the default
+style, `w:docDefaults` and the table style, with `w:lvlOverride`, list style
+links and the branch of `mc:AlternateContent` that Word reads. A level belongs to
+one paragraph style. A note counts only when the text refers to it. When the
+source defines both a marker and its spelled-out text, the paragraphs of the
+edited file are found again in the source, by their text, their `w14:paraId`,
+their list and then their place, and the marker they had there decides, item by
+item. Lists and the levels of a list may be renumbered, ids may be missing or new,
+and items may be added, removed or take over the text of another one. How long a list
+is makes no difference, nor does one id that was lost or replaced, nor a new paragraph
+without an id.
+
+Where the texts and the ids of some paragraphs disagree, both readings are weighed: the
+ids were kept and the texts changed under them, or the ids were given out again and each
+text is the paragraph it was. The one with fewer changes counts, and the ids where both
+need as many. An item that came, went, moved or got other words is one change. So is a
+whole row of labels that moved on, as when each year becomes the next one, and a list that
+was pasted once more. A text of more than three words is not taken for typed again in
+another place, unless the texts of a row differ in at most two words or several items share
+it. Words are counted as a reader does, in any script: an amount is one, also as
+`1 234 567,89`, and so are two Chinese or Japanese characters. Answers that occur under
+several questions go with the question beside them. In a form, the only item under a question
+that is found by its text is the answer to it, when the answer occurs several times or is a
+label that kept its text or its id. A question that is much like the one whose id it has does
+not decide that: years can have moved on in the questions while the answers stayed.
+
+Some files can come from two edits, and then the answer can be a false ERROR, a wrong
+number or a miss:
+
+- without ids, repeated texts and names that move on side by side;
+- labels of up to three words, such as `2025`, when ids were given out again after a
+  paragraph came or went;
+- items that stand in another order, when the old ids were given out again in their old
+  order. Ids that only count, as in 1, 2, 3, are seen to be new, except where two short
+  labels that are alike traded places. A paragraph without an id does not change that;
+- a row that moved on and whose last item went. It reads as if the first one went;
+- a sentence that came first when the old ids were given out again and the last item has
+  none. It reads as a row that moved on;
+- two copies of a sentence, one of them reworded. The other one counts as the old item;
+- items with numbers typed by hand that moved, when ids that count were given out again;
+- an item that alone got other words and another id or none. It counts as a new one.
+
+[Rules](../evidence/docx-list-marker-matching/README.md),
+[items](../evidence/docx-list-marker-items/README.md),
+[names](../evidence/docx-list-marker-names/README.md),
+[short labels](../evidence/docx-list-marker-labels/README.md),
+[long rows](../evidence/docx-list-marker-rows/README.md),
+[lost ids](../evidence/docx-list-marker-partial-ids/README.md),
+[new paragraphs](../evidence/docx-list-marker-new-paragraphs/README.md),
+[similar sentences](../evidence/docx-list-marker-similar-sentences/README.md),
+[two readings and limits](../evidence/docx-list-marker-two-readings/README.md),
+[paragraphs without ids](../evidence/docx-list-marker-paragraphs-without-ids/README.md). Which branch Word
+reads depends on [the namespaces it was asked about](../evidence/word-choice-branches/README.md).
+If the source's numbering part, or the edited file's numbering or styles, cannot be
+read, the comparison reports `FID000` ERROR beside its other findings.
+Conditional formats of table styles are not read.
+[Word's answers and limits](../evidence/docx-list-marker-resolution/README.md).
 
 In 0.4.5, `FID003` adds the edit's new tracked-deletion text
 (`w:delText` beyond the source's amount) to the edited length, so a tracked
@@ -239,12 +298,53 @@ pending revision, or an untracked change, still is.
 
 After 0.15.0, an untracked change to a footnote, endnote, header or footer is a
 WARN when an edited item of the same kind (and, for headers and footers, the same
-slot) keeps at least half of the source's words and every pending revision, and
-the edit did not only take words out. Anything less is an ERROR. Words are
-counted without their order, a CJK character counts as a word, and the edit's own
-tracked changes are read as rejected. When a repeated text is lost in several
-places, one that is missing makes the finding an ERROR. A comment always stays an
-ERROR. [Measurements and limits](../evidence/docx-story-rewording/README.md).
+slot) keeps at least half of the source's visible words and every pending
+revision, and the edit did not only take words out. Anything less is an ERROR.
+Visible words are those shown with the source's pending changes accepted, so a
+word in an old deletion does not count. They are counted without their order, and
+a CJK character counts as a word. A pending revision is kept when its characters,
+their order, its kind, author and date are the same, and so are the borders of
+words around and inside it. A space may stand inside the revision or beside it.
+It is lost when two words it kept apart run together for a reader who accepts or
+who rejects the revisions. The same holds for an ordinary space beside a revision,
+also when one or both of the words were replaced or a new word was typed there,
+unless the reader sees the words joined without rejecting anything. So `sales` typed
+onto a deleted `original` is an ERROR, and typed onto an inserted word it is a
+rewording. So is `offers` for `offer` before a deletion: every reader sees that.
+Signs belong to the words, so `always€ 20` and `due.Rent` run together as well. No space
+is missed before `.` or `)`, behind `(`, beside a dash, a slash or an apostrophe that was
+typed there, or in Chinese and Japanese text.
+A pending space may stand on the other side of a new word. It counts as there only
+while its revision holds as much whitespace, or as many spaces, up to the next word that
+stayed. What that revision had in other places before is no sign of it. One that stands
+alone and was the only space between two words may have other ordinary words around it now:
+`30[ ]calendar days` can become `30[ ]days`. A whole revision
+that moved to another place is still a
+rewording, but not when a pending space did and two other words now run together or
+part. It moved when words that stayed are on its other side now, whatever the words
+beside its new place are. A word that only has other capitals stayed. The space did not
+move when its own words went along, or when as many words as before stand on each side of
+it, up to the next ones that stayed: these were replaced around it. So a space that went
+past one word, which was replaced as well, can be a WARN. Runs and revision
+ids may differ, and ordinary text may come and go between two revisions or inside
+one. Characters that went from one revision to the next are a change. A text box
+is a separate piece of text, not part of the word before it. The edit's own
+tracked changes are read as rejected. Items are paired so that as many as possible
+are kept and then as many as possible of the others count as reworded, whatever
+their order in the part. When a repeated text is lost in several places, one that
+is missing makes the finding an ERROR. A comment always stays an ERROR.
+Measurements and limits: [the split](../evidence/docx-story-rewording/README.md),
+[visible text and revisions](../evidence/docx-rewording-history/README.md),
+[places of revisions](../evidence/docx-revision-places/README.md),
+[spaces at their edges](../evidence/docx-revision-borders/README.md),
+[every joint of a revision](../evidence/docx-revision-joints/README.md),
+[new words beside one](../evidence/docx-revision-neighbours/README.md),
+[pending spaces](../evidence/docx-revision-spaces/README.md),
+[beside other pending text](../evidence/docx-revision-shared-spaces/README.md),
+[their widths](../evidence/docx-revision-space-widths/README.md),
+[their order](../evidence/docx-revision-space-order/README.md),
+[whole rows of them](../evidence/docx-revision-space-rows/README.md),
+[those that moved](../evidence/docx-revision-moved-spaces/README.md).
 
 ## PPTX layout
 

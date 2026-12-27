@@ -41,6 +41,7 @@ from .comments import (
 )
 from .content_types import related as related_content_types
 from .revision_growth import inventory as pending_inventory, assess as assess_insertion_growth
+from .inspector import numbering_references
 from .literal_entities import surfaces as entity_surfaces
 from .revision_integrity import move_nodes
 from .fidelity import (
@@ -369,8 +370,7 @@ def docx_coverage(path: PackageSource | LoadedPackage, findings: list[Finding], 
     except (ValueError, etree.XMLSyntaxError) as e:
         number_error = str(e)
     number_tree = trees.get(number_part) if number_part is not None else None
-    number_refs = (sum(1 for _ in document.iter(W + "numPr"))
-                   if document is not None else 0)
+    number_refs = sum(1 for _ in numbering_references(document)) if document is not None else 0
     if document is None:
         numbering = _item("docx.numbering", CoverageStatus.SKIPPED, gap)
     elif number_error:
@@ -396,7 +396,8 @@ def docx_coverage(path: PackageSource | LoadedPackage, findings: list[Finding], 
     elif not number_refs:
         numbering = _item(
             "docx.numbering", CoverageStatus.NOT_PRESENT,
-            "no numbered-list properties were present", 0,
+            "no numbered-list properties were present" if next(document.iter(W + "numPr"), None) is None else
+            "no numbered-list property names a list where Word reads it", 0,
         )
     elif number_tree is None:
         numbering = _item(
@@ -521,7 +522,8 @@ def docx_coverage(path: PackageSource | LoadedPackage, findings: list[Finding], 
     ))
 
     source_pkg = source if isinstance(source, LoadedPackage) else None
-    comparison_failure = next((f for f in findings if f.code == "FID000"), None)
+    # A failure that names a surface concerns that surface alone.
+    comparison_failure = next((f for f in findings if f.code == "FID000" and "surface" not in f.extra), None)
     if source is None:
         fidelity_status = CoverageStatus.SKIPPED
         fidelity_reason = "source comparison was not requested"
@@ -756,9 +758,11 @@ def docx_coverage(path: PackageSource | LoadedPackage, findings: list[Finding], 
                 names=source_names,
                 main=source_pkg.main if source_pkg is not None else main_part(source_parts))
         after = list_markers.read(parts, trees, names=name_set, main=main)
-        problem = before.problem and f"source {before.problem}" or after.problem
+        # The comparison knows more: which paragraphs show a marker.
+        problem = next((f.message for f in findings if f.code == "FID000"
+                        and f.extra.get("surface") == list_markers.SURFACE), "") or list_markers.incomplete(before, after)
         items.append(_item(
-            "docx.fidelity.list-markers",
+            list_markers.SURFACE,
             CoverageStatus.SKIPPED if problem else
             CoverageStatus.CHECKED if before.defined else CoverageStatus.NOT_PRESENT,
             problem or (

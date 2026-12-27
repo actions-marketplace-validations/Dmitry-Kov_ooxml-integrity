@@ -14,6 +14,12 @@ Word prints `&#8226;` in place of the bullet. Fix the writer, or
 it is being fixed. Coverage v1 adds `docx.fidelity.list-markers`, and baseline v4
 still applies. [Cases and measurements](../evidence/docx-list-markers/README.md).
 
+A comparison also fails, with `FID000`, when the source's numbering part cannot be
+read, or when the source defines list markers and the edited file's numbering or
+styles cannot be read. Version 0.15.0 did not compare markers and passed such a
+source. `compare()` returns this finding with the others instead of raising.
+A source without a numbering part is compared as before.
+
 An untracked rewording of a header, footer, footnote or endnote
 (`FID005`–`FID007`) is now a WARN and no longer fails the default gate. Losing the
 text stays an ERROR. **If a header or note must not change**, use
@@ -22,6 +28,20 @@ these rules keep matching either severity. A baseline v4 entry recorded for such
 an edit no longer matches, because the key holds the severity: with
 `--fail-on warn`, review the finding and record it again.
 [Cases and measurements](../evidence/docx-story-rewording/README.md).
+
+`FID018` now also fails when a pending revision holds other text, lost a space
+between two words or stands in another place, and the visible text stayed the
+same. A baseline v4 entry 0.15.0 recorded for a revision that is gone still
+matches. One for a revision that got shorter does not, because it held only the
+number of characters and would accept the loss of others. The finding returns
+once: review it and record it again. A lost backup copy of a text box (`FID005`–`FID007`
+with `extra.branch = "fallback"`) has `change=missing` in its baseline v4 key. An
+entry 0.15.0 recorded for such a loss no longer matches and the warning returns.
+An entry recorded for a rewording still matches, and no longer hides a loss.
+Details: [text](../evidence/docx-rewording-history/README.md),
+[places and spaces](../evidence/docx-revision-places/README.md),
+[spaces at the edge of a revision](../evidence/docx-revision-borders/README.md),
+[its joints](../evidence/docx-revision-joints/README.md).
 
 Check the edited DOCX before saving it in Word. A save can discard an
 unprotected space or rewrite part of a move. [Examples and measurements](../evidence/docx-revision-integrity/README.md)
@@ -42,6 +62,20 @@ a point comment with ordinary marker order. Baseline v4 still applies.
   conventional `word/styles.xml` or `word/numbering.xml` can now report
   `STY001` or `NUM001`; renamed related parts are followed. `docx.styles`
   and `docx.numbering` coverage use the same relationships.
+- `NUM001`–`NUM004` compare list ids and levels as numbers, so false errors for
+  a spelling such as `02` disappear. Codes, severities and messages are
+  unchanged, and baseline v4 still applies. A file that defines one number
+  twice, as `2` and `02`, is now checked against the last definition and can
+  get a `NUM003` or `NUM004` it did not have. So can a list style that points
+  to a list numbered 0 (`NUM004`).
+- `NUM002`–`NUM004` read the branch of `mc:AlternateContent` that Word reads: the
+  first `mc:Choice` whose namespaces it knows, else the `mc:Fallback`. Errors for
+  a definition inside such a group disappear. A paragraph's list that stands only
+  in a skipped branch is no longer checked or counted in coverage, and a
+  definition there no longer counts as defined. A namespace is known when
+  [Word read a choice that requires it](../evidence/word-choice-branches/README.md).
+  `docx.numbering` coverage no longer counts list properties that name no list, or
+  that take one away with `w:numId` 0. A document with only those is `not-present`.
 - XML parts with an `.XML` suffix, an XML content type, or a main-document
   relationship that requires XML are parsed, including when a related part's
   declared content type is wrong. A malformed related part therefore stays an

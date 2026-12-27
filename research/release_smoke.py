@@ -130,6 +130,18 @@ def main():
             assert moved[part].count(old) == 1
             moved[part] = moved[part].replace(old, old.replace(b"document", b"document22"))
         assert found(variant("moved.docx", moved)) == []
+        # After 0.15.0 "02" is list 2, also when its target stands in mc:AlternateContent.
+        target = b'<w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>'
+        assert base["word/numbering.xml"].count(target) == 1
+        for number, codes in ((b"1", []), (b"99", ["NUM003", "NUM003"])):
+            link = b'<w:abstractNumId w:val="' + number + b'"/>'
+            second = (b'<w:num w:numId="02"><mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/'
+                      b'markup-compatibility/2006" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml">'
+                      b'<mc:Choice Requires="w14">' + link + b"</mc:Choice><mc:Fallback>" + link
+                      + b"</mc:Fallback></mc:AlternateContent></w:num>")
+            aliased = variant("aliased-list.docx", {**base, "word/numbering.xml": base["word/numbering.xml"].replace(
+                target, target + second)})
+            assert [code for code, _ in found(aliased, code=int(bool(codes)))] == codes
         # A malformed part that nothing relates is a warning.
         assert found(variant("dump.docx", {**base, "word/dump.xml": b"not XML"})) == [
             ("XML001", "warn")]
@@ -243,6 +255,28 @@ def main():
             assert [(f["code"], f["severity"], f["message"] if f["code"] == "FID012" else None)
                     for f in report["files"][0]["findings"] if f["code"] != "FID014"] == expected
 
+        # After 0.15.0 accepting other text in a pending deletion does not accept its loss.
+        note_run = b" Measured across the reference corpus, Q2 2026."
+        assert base["word/footnotes.xml"].count(note_run) == 1
+
+        def deletion(name, text):
+            deleted = (b'</w:t></w:r><w:del w:id="904" w:author="Amy" w:date="2026-10-01T13:00:00Z"><w:r><w:delText>'
+                       + text + b"</w:delText></w:r></w:del><w:r><w:t>") if text else b""
+            return variant(name, {**base, "word/footnotes.xml": base["word/footnotes.xml"].replace(
+                note_run, note_run + deleted)})
+
+        original, accepted = deletion("deletion.docx", b"1234"), work / "deletion-baseline.json"
+        edited_note = deletion("deletion-edited.docx", b"9235")
+        gate = ("check", edited_note, "--against", original, "--no-config", "--json")
+        report = json.loads(cli(*gate, code=1).stdout)["files"][0]
+        assert [(f["extra"]["revision"], f["extra"]["lost"]) for f in report["findings"]
+                if f["code"] == "FID018"] == [("altered", 2)]
+        cli(*gate, "--write-baseline", accepted)
+        cli(*gate, "--baseline", accepted)
+        deletion("deletion-edited.docx", b"")
+        report = json.loads(cli(*gate, "--baseline", accepted, code=1).stdout)["files"][0]
+        assert "FID018" in {f["code"] for f in report["findings"]}
+
         # 0.4.7: a tracked header edit next to a pending revision is not a loss.
         bench = root / "evidence/review-history-benchmark"
         report = json.loads(cli("check", bench / "captures/reference-1/K7h-S2-tracked.docx",
@@ -260,6 +294,32 @@ def main():
             "--json", code=1).stdout)
         assert [(f["code"], f["severity"]) for f in report["files"][0]["findings"]] == [
             ("TXT002", "warn"), ("FID019", "error")]
+        # A source nobody can read is no clean comparison, and "02" is list 2.
+        for introduced in ((), ("--introduced",)):
+            report = json.loads(cli("check", source, "--against", variant("broken-numbering.docx", {
+                **base, "word/numbering.xml": b"<w:numbering"}), "--no-config", "--json", *introduced,
+                code=1).stdout)
+            assert [(f["code"], f["extra"]) for f in report["files"][0]["findings"]] == [
+                ("FID000", {"surface": "docx.fidelity.list-markers"})]
+        assert base["word/document.xml"].count(b'<w:numId w:val="2"/>') == 2
+        padded = base["word/document.xml"].replace(b'<w:numId w:val="2"/>', b'<w:numId w:val="02"/>')
+        report = json.loads(cli("check", variant("padded-escaped.docx", {
+            **base, "word/document.xml": padded, "word/numbering.xml": escaped}), "--against", source,
+            "--no-config", "--json", code=1).stdout)
+        assert "FID019" in {f["code"] for f in report["files"][0]["findings"]}
+        # The source defines both texts. What its items showed decides.
+        level = (b'<w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="%s"/></w:lvl>'
+                 b'</w:abstractNum>\n<w:num w:numId="1">')
+        end = level.partition(b"</w:lvl>")[2]
+        assert escaped.count(end) == 1
+        shown, unused = (variant(name, {**base, "word/numbering.xml": numbering.replace(end, level % text)})
+                         for name, numbering, text in (
+                             ("escaped-shown.docx", escaped, b"&#8226;"),
+                             ("escaped-unused.docx", base["word/numbering.xml"], b"&amp;#8226;")))
+        for before, after, codes in ((unused, shown, ["FID019"]), (shown, unused, []), (shown, shown, [])):
+            report = json.loads(cli("check", after, "--against", before, "--no-config", "--json",
+                                    code=len(codes)).stdout)
+            assert [f["code"] for f in report["files"][0]["findings"] if f["code"] != "TXT002"] == codes
         # 0.4.7 FID011: words added inside another author's pending insertion warn.
         pending = b"<w:t>The Supplier shall maintain professional indemnity insurance.</w:t>"
         assert base["word/document.xml"].count(pending) == 1
