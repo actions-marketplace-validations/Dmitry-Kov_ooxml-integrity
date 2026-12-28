@@ -1,6 +1,6 @@
 # ooxml-integrity
 
-[![CI](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml/badge.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![Python](https://img.shields.io/pypi/pyversions/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.15.0/LICENSE) [![Dmitry-Kov/ooxml-integrity MCP server](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity/badges/score.svg)](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity)
+[![CI](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml/badge.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![Python](https://img.shields.io/pypi/pyversions/ooxml-integrity)](https://pypi.org/project/ooxml-integrity/) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.16.0/LICENSE) [![Dmitry-Kov/ooxml-integrity MCP server](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity/badges/score.svg)](https://glama.ai/mcp/servers/Dmitry-Kov/ooxml-integrity)
 
 An edited Word file can open normally and still have lost a reviewer's comment,
 another author's tracked change or a footnote. `ooxml-integrity` finds these
@@ -43,20 +43,26 @@ synthetic files and reproduce the checks](evidence/docx-comment-transfer/README.
 with one before/after pair on your machine. [Describe the workflow](https://github.com/Dmitry-Kov/ooxml-integrity/issues/new?template=docx-pilot.yml)
 in general terms. The issue is public. A description alone is enough.
 
-**What would CI catch?** We replayed 636 saved outputs from 30 editing
-tasks on two contracts. Of the 69 attempts with damaged review history,
-the development checker blocked 39 at the default threshold. Declaring the
-intended edits raised that to 41. Adding `--fail-on warn` blocked all 69.
-Both thresholds with declared edits also blocked 12 of 477 completed
-external attempts labelled as preserving history. In earlier Word for Mac
-checks, five of those files failed to open and three hid a reply.
+**What would CI catch?** We [replayed](evidence/docx-ci-thresholds/README.md) 636 saved
+outputs from 30 editing tasks on two contracts. At the default threshold the
+checker blocks:
 
-Without declared edits, the default threshold also blocked 116 of those 477
-attempts. In 60 of them the task was to edit a header or footnote. In the
-development checkout [such a rewording is a warning](evidence/docx-story-rewording/README.md),
-and [a bullet turned into the text `&#8226;`](evidence/docx-list-markers/README.md)
-is an error. It blocks 56 of the 477, and 57 of the 69 damaged attempts. One
-tool, since fixed, wrote all 28 outputs with that bullet damage.
+| Attempts | 0.15.0 | 0.16.0 |
+| --- | ---: | ---: |
+| 69 that damaged the review history | 39 | 57 |
+| the same 69, with the intended edits declared | 41 | 67 |
+| 477 by external tools that did the task and kept the history | 116 | 56 |
+| the same 477, with the intended edits declared | 12 | 12 |
+
+With the edits declared, `--fail-on warn` blocks all 69 and the same 12, in both
+versions. In earlier Word for Mac checks, five of those 12 files failed to open
+and three hid a reply.
+
+Two changes make the difference. [A reworded header or footnote](evidence/docx-story-rewording/README.md)
+is a warning now, and in 60 of the 116 attempts that edit was the task.
+[A bullet turned into the text `&#8226;`](evidence/docx-list-markers/README.md) is an
+error. One tool, since fixed, wrote all 28 outputs with that damage, so the
+higher numbers say little about other tools.
 
 A block can have an unrelated cause. We developed rules on these examples,
 so the counts cannot predict accuracy on new documents.
@@ -93,7 +99,7 @@ numbering, relationships and tracked changes within one file.
 ooxml-integrity check report.docx
 ```
 
-**In the development checkout**, the checker also flags unprotected
+Since 0.16.0, the checker also flags unprotected
 whitespace in deleted text and broken tracked moves. In one Word example,
 rejecting a deletion produced “Pay oldfees.” even though the space was
 still in the XML. [Examples, controls and corpus results](evidence/docx-revision-integrity/README.md).
@@ -116,7 +122,8 @@ machine-readable output and `--quiet` to print only findings that fail the run.
 Since 0.15.0, [`--summary-only`](docs/ci-summary.md) gives CI
 the verdict and counts without file names or document excerpts on stdout.
 If you use a baseline, [review the v4 migration](docs/configuration.md#migrate-to-baseline-v4)
-before upgrading from 0.14.2 or earlier.
+before upgrading from 0.14.2 or earlier, and [which entries to record again](docs/releases/0.16.0.md#baseline-entries-to-record-again)
+before upgrading from 0.15.0.
 
 ### Require the requested edit
 
@@ -219,7 +226,7 @@ notes record the cases and their remaining limits.
 ## In CI
 
 ```yaml
-- uses: Dmitry-Kov/ooxml-integrity@v0.15.0
+- uses: Dmitry-Kov/ooxml-integrity@v0.16.0
   with:
     files: "out/**/*.docx"
     against: templates/master.docx   # optional, enables the fidelity check
@@ -231,7 +238,7 @@ the source and edited files are still available for comparison.
 
 The action writes a summary to the job page and can produce JSON and SARIF
 reports. SARIF findings can appear as code-scanning annotations in a pull
-request. The [configuration guide](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.15.0/docs/configuration.md)
+request. The [configuration guide](https://github.com/Dmitry-Kov/ooxml-integrity/blob/v0.16.0/docs/configuration.md)
 covers severity overrides, path-scoped ignores with a required `reason`, and
 counted baselines for repositories that already have findings.
 
@@ -281,8 +288,8 @@ and `.pptx`, and how `--coverage` reports what was checked, are in
   five producers: 120 clean controls and 100 seeded-defect pairs, with 111
   error-level true positives and zero false positives or negatives
   ([recorded result](evidence/docx-beta/RESULTS.md)). The 100% precision and
-  recall apply to that corpus and the 14 rules it labels. The development
-  checkout reports [16 of those 111 errors as warnings](evidence/docx-story-rewording/README.md#labelled-corpus). **Accuracy on customer
+  recall apply to that corpus and the 14 rules it labels. Version 0.16.0
+  reports [16 of those 111 errors as warnings](evidence/docx-story-rewording/README.md#labelled-corpus). **Accuracy on customer
   documents has not been measured.**
 - The [review-history benchmark](evidence/review-history-benchmark/README.md)
   used two contracts written for it, one version of each tool and agent, and one
